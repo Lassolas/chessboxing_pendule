@@ -151,6 +151,65 @@
 
 <div id="flash"></div>
 
-<script type="module" src="app.js"></script>
+<script>
+// On a computer the clock keeps a phone's shape: the page holds it in a frame,
+// a big phone upright for the home screen, held sideways for the fight.
+(function () {
+  var q = location.search;
+  var desk = self === top && !/[?&](desk|demo)\b/.test(q) && !/[?&]demo=/.test(q)
+    && matchMedia('(hover: hover) and (pointer: fine)').matches
+    && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))
+    && innerWidth >= 700 && innerHeight >= 420;
+  if (!desk) {
+    var m = document.createElement('script');
+    m.type = 'module'; m.src = 'app.js';
+    document.body.appendChild(m);
+    return;
+  }
+  document.documentElement.classList.add('host');
+  var f = document.createElement('iframe');
+  f.id = 'desk-frame';
+  f.title = document.title;
+  f.allow = 'screen-wake-lock; fullscreen; autoplay';
+  f.src = location.pathname + (q ? q + '&' : '?') + 'desk' + location.hash;
+  document.body.appendChild(f);
+  function size() {
+    var d = f.contentDocument, fight = d && d.getElementById('fight');
+    var W = innerWidth - 40, H = innerHeight - 40, w, h;
+    if (fight && !fight.hidden) {  // sideways: a big phone (932 x 430)
+      w = Math.min(W, 1000, H * 932 / 430); h = w * 430 / 932;
+    } else {
+      w = Math.min(W, 440); h = Math.min(H, 940);
+    }
+    f.style.width = Math.round(w) + 'px'; f.style.height = Math.round(h) + 'px';
+  }
+  size();
+  addEventListener('resize', size);
+  f.addEventListener('load', function () {
+    size();
+    var fight = f.contentDocument.getElementById('fight');
+    if (fight) new MutationObserver(size).observe(fight, { attributes: true, attributeFilter: ['hidden'] });
+    f.contentWindow.focus();
+  });
+  // A click on the dark margins counts too: left = left player, right = right player.
+  addEventListener('pointerdown', function (e) {
+    if (e.target === f || e.pointerType !== 'mouse') return;
+    var w = f.contentWindow;
+    if (w && w.deskPress && (e.button === 0 || e.button === 2)) w.deskPress(e.button === 2 || e.ctrlKey);
+    if (w) w.focus();
+  });
+  addEventListener('mousedown', function (e) { if (e.target !== f) e.preventDefault(); });  // keep the keys on the clock
+  addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // Keys typed while the page itself has the focus go to the clock.
+  addEventListener('keydown', function (e) {
+    var w = f.contentWindow;
+    if (!w) return;
+    var k = new w.KeyboardEvent('keydown', { key: e.key, code: e.code, repeat: e.repeat, bubbles: true, cancelable: true });
+    if (!w.document.dispatchEvent(k)) e.preventDefault();
+    w.focus();
+  });
+})();
+</script>
 </body>
 </html>

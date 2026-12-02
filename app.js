@@ -44,6 +44,13 @@ const homeDefaults = () => ({
 });
 let cfg = { ...homeDefaults(), ...(load(CFG_KEY) || {}) };
 cfg.incrementMs = Math.min(30000, cfg.incrementMs);  // the increment goes up to 30 s
+// Computer: the page shows the clock in a phone-sized frame (index.html adds ?desk).
+// There the clock faces the reader, halves left | right: the default once.
+const DESK = self !== top && /[?&]desk\b/.test(location.search);
+if (DESK) {
+  document.documentElement.classList.add('desk');
+  if (!cfg.deskInit) { cfg.deskInit = true; cfg.orient = 'right'; save(CFG_KEY, cfg); }
+}
 cfg.names = ['', ''];  // no player names: BLANCS / NOIRS only
 cfg.moveGraceMs = 10000;  // the count always lasts 10 s
 if (!cfg.v || cfg.v < 2) {  // v2: illegal moves off by default
@@ -436,7 +443,7 @@ function backToClock() {
 // the counts and illegal moves stay as set (Val);
 // how the app looks and sounds stays as set.
 function standard() {
-  const keep = ['eco', 'sound', 'volAlerts', 'volClicks', 'digits', 'orient', 'showAvg', 'countdownOn', 'warnOn', 'illegalMoves', 'moveCountdownMs', 'moveWarnMs', 'countsPerRound', 'countsTotal'];  // the referee settings stay (Val)
+  const keep = ['deskInit', 'eco', 'sound', 'volAlerts', 'volClicks', 'digits', 'orient', 'showAvg', 'countdownOn', 'warnOn', 'illegalMoves', 'moveCountdownMs', 'moveWarnMs', 'countsPerRound', 'countsTotal'];  // the referee settings stay (Val)
   const old = cfg;
   cfg = { ...homeDefaults(), names: cfg.names, moveGraceMs: cfg.moveGraceMs };
   keep.forEach(k => { if (old[k] !== undefined) cfg[k] = old[k]; });
@@ -563,7 +570,7 @@ const taps = new Map();
 halves.forEach(h => {
   h.addEventListener('pointerdown', e => {
     unlockAudio();  // iPhone: sound back after a call or a trip to the background
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button') || (DESK && e.pointerType === 'mouse')) return;
     taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
   });
   h.addEventListener('pointerup', e => {
@@ -588,8 +595,30 @@ $('bar-btn').addEventListener('click', () => {
   else act(togglePause(s, performance.now()));
 });
 
+// Computer: left click = the left player presses, right click (or a two-finger
+// tap on the trackpad, or ctrl-click) = the right player, anywhere that is not
+// a button. Buttons still work as buttons. The left half is the top player (1).
+function deskPress(right) {
+  if (!s || $('fight').hidden || quickKey || !$('guide').hidden || document.querySelector('.overlay:not([hidden])')) return false;
+  unlockAudio();
+  act(press(s, right ? 0 : 1, performance.now()));
+  return true;
+}
+if (DESK) {
+  window.deskPress = deskPress;  // clicks on the margins around the frame
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
+    if (!e.target.closest('#fight') || e.target.closest('button, a, input, select, label, .bar-tg, .quick')) return;
+    deskPress(e.button === 2 || e.ctrlKey);
+  });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+}
+
 document.addEventListener('keydown', e => {
   if (!s || $('fight').hidden || e.repeat) return;
+  // Left / right shift (and the arrows on a computer): the player on that side.
+  const side = e.code === 'ShiftLeft' || (DESK && e.key === 'ArrowLeft') ? 1 : e.code === 'ShiftRight' || (DESK && e.key === 'ArrowRight') ? 0 : null;
+  if (side !== null) { e.preventDefault(); deskPress(side === 0); return; }
   if (e.key === ' ') { e.preventDefault(); $('bar-btn').click(); }
   else if (['Enter', 'PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
     e.preventDefault();

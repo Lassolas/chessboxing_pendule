@@ -1852,3 +1852,12 @@ body.eco .tr.next, body.eco .bar-next .nx-v { -webkit-animation: none; animation
 .gd-k { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .gd-nx { min-width: 0; margin-left: auto; padding: 4px 0 4px 8px; background: none; border: 0; text-align: right;
   font: 600 13px/1.25 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--bone); cursor: pointer; }
+
+/* ════ Computer: the clock in a phone-sized frame (index.html) ════ */
+html.host, html.host body { height: 100%; overflow: hidden; background: #050608; }
+html.host body { display: grid; place-items: center; }
+html.host body > :not(#desk-frame) { display: none !important; }
+html.host body::after { display: none; }
+#desk-frame { display: block; border: 0; border-radius: 26px; background: #0a0a0f;
+  box-shadow: 0 0 0 1px #2a333b, 0 0 0 9px #101418, 0 0 0 10px #232a31, 0 30px 80px rgba(0,0,0,.6);
+  transition: width .25s ease, height .25s ease; }
