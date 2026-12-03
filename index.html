@@ -168,6 +168,9 @@
     return;
   }
   document.documentElement.classList.add('host');
+  // The install prompt comes to this page, not to the frame: kept here for the clock's Installer button.
+  window.deskInstall = null;
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.deskInstall = e; });
   var f = document.createElement('iframe');
   f.id = 'desk-frame';
   f.title = document.title;
@@ -208,6 +211,10 @@
     var k = new w.KeyboardEvent('keydown', { key: e.key, code: e.code, repeat: e.repeat, bubbles: true, cancelable: true });
     if (!w.document.dispatchEvent(k)) e.preventDefault();
     w.focus();
+  });
+  addEventListener('keyup', function (e) {
+    var w = f.contentWindow;
+    if (w) w.document.dispatchEvent(new w.KeyboardEvent('keyup', { key: e.key, code: e.code, bubbles: true }));
   });
 })();
 </script>

@@ -614,10 +614,20 @@ if (DESK) {
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 }
 
+// Caps Lock on a Mac: the key going off only sends a keyup.
+let capsAt = -1e9;
+document.addEventListener('keyup', e => {
+  if (!DESK || e.key !== 'CapsLock' || !s || $('fight').hidden) return;
+  if (performance.now() - capsAt > 800) deskPress(false);
+});
 document.addEventListener('keydown', e => {
   if (!s || $('fight').hidden || e.repeat) return;
   // Left / right shift (and the arrows on a computer): the player on that side.
-  const side = e.code === 'ShiftLeft' || (DESK && e.key === 'ArrowLeft') ? 1 : e.code === 'ShiftRight' || (DESK && e.key === 'ArrowRight') ? 0 : null;
+  // Computer also: Tab or Caps Lock = left, Enter = right.
+  if (e.key === 'CapsLock') capsAt = performance.now();
+  const L = ['ArrowLeft', 'Tab', 'CapsLock'], R = ['ArrowRight', 'Enter'];
+  const side = e.code === 'ShiftLeft' || (DESK && L.includes(e.key)) ? 1 : e.code === 'ShiftRight' || (DESK && R.includes(e.key)) ? 0 : null;
+  if (e.key === 'Tab') e.preventDefault();  // the focus stays put
   if (side !== null) { e.preventDefault(); deskPress(side === 0); return; }
   if (e.key === ' ') { e.preventDefault(); $('bar-btn').click(); }
   else if (['Enter', 'PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -1242,8 +1252,10 @@ document.addEventListener('visibilitychange', () => {
 // Samsung Internet, Firefox, Instagram's browser…) a tap shows the way by hand.
 let installEvent = null;
 var installed = false;  // var: the clock bar is drawn before this line runs
+// On a computer the clock sits in a frame: the install prompt and the window mode belong to the page around it.
+const TOPW = DESK ? parent : window;
 function inBrowser() {
-  return !installed && !(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone);
+  return !installed && !(TOPW.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone);
 }
 const standalone = !inBrowser();
 window.addEventListener('beforeinstallprompt', e => {
@@ -1252,7 +1264,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 // Visits: '/' in the browser, '/app' when opened from the installed app (the one way to count iPhones).
 count(standalone ? '/app' : '/');
-window.addEventListener('appinstalled', () => {
+TOPW.addEventListener('appinstalled', () => {
   count('installee', true);
   installed = true;
   installEvent = null;
@@ -1262,6 +1274,7 @@ window.addEventListener('appinstalled', () => {
 });
 async function install() {
   unlockAudio();
+  if (DESK && parent.deskInstall) { installEvent = parent.deskInstall; parent.deskInstall = null; }
   if (installEvent) {
     count('installer-tap', true);
     installEvent.prompt();
@@ -1294,9 +1307,14 @@ function installHow() {
   }
   if (inApp) return steps([`${b('⋮')} en haut → ${b('Ouvrir dans Chrome')}`, `Touche ${b('Installer')} à nouveau`]);
   if (/SamsungBrowser/i.test(ua)) return `Menu ${b('☰')} → ${b('Ajouter page à')} → ${b("Écran d'accueil")}`;
-  if (/Firefox/i.test(ua)) return `Menu ${b('⋮')} → ${b('Installer')}`;
-  if (/Android/i.test(ua)) return `Menu ${b('⋮')} → ${b("Ajouter à l'écran d'accueil")}`;
-  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome/.test(ua)) return `${b('Fichier')} → ${b('Ajouter au Dock')}`;
+  const android = /Android/i.test(ua);
+  if (/Firefox/i.test(ua)) return android ? `Menu ${b('⋮')} → ${b('Installer')}` : `Firefox n'installe pas d'appli : ouvre la pendule dans ${b('Chrome')}, ${b('Edge')} ou ${b('Safari')}`;
+  if (android) return `Menu ${b('⋮')} → ${b("Ajouter à l'écran d'accueil")}`;
+  // Computers
+  if (/Edg\//.test(ua)) return `Icône ${b('Installer')} au bout de la barre d'adresse<br><small>ou menu ${b('⋯')} → ${b('Applications')} → ${b('Installer ce site en tant qu\'application')}</small>`;
+  if (/OPR\//.test(ua)) return `Opera n'installe pas d'appli : ouvre la pendule dans ${b('Chrome')}, ${b('Edge')} ou ${b('Safari')}`;
+  if (/Chrome\//.test(ua)) return `Icône ${b('Installer')} au bout de la barre d'adresse<br><small>ou menu ${b('⋮')} → ${b('Caster, enregistrer et partager')} → ${b('Installer la page')}</small>`;
+  if (/Macintosh/.test(ua) && /Safari/.test(ua)) return `${b('Fichier')} → ${b('Ajouter au Dock')}<br><small>macOS Sonoma ou plus récent</small>`;
   return `Menu du navigateur → ${b('Installer')}`;
 }
 $('install-help').addEventListener('click', () => { $('install-help').hidden = true; });
