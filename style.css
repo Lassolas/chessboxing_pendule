@@ -1856,8 +1856,16 @@ body.eco .tr.next, body.eco .bar-next .nx-v { -webkit-animation: none; animation
 /* ════ Computer: the clock in a phone-sized frame (index.html) ════ */
 html.host, html.host body { height: 100%; overflow: hidden; background: #050608; }
 html.host body { display: grid; place-items: center; }
-html.host body > :not(#desk-frame) { display: none !important; }
+html.host body > :not(#desk-frame):not(.desk-hint) { display: none !important; }
 html.host body::after { display: none; }
 #desk-frame { display: block; border: 0; border-radius: 26px; background: #0a0a0f;
   box-shadow: 0 0 0 1px #2a333b, 0 0 0 9px #101418, 0 0 0 10px #232a31, 0 30px 80px rgba(0,0,0,.6);
   transition: width .25s ease, height .25s ease; }
+/* Beside the frame: left click / left keys, right click / right keys */
+.desk-hint { display: none; position: fixed; top: 50%; transform: translate(-50%, -50%); width: calc(var(--room) - 40px); max-width: 180px;
+  flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #8a8f93;
+  font: 600 12px/1.3 'Barlow Condensed', sans-serif; letter-spacing: .18em; text-transform: uppercase; pointer-events: none; }
+.desk-hint svg { width: 30px; height: 30px; opacity: .8; margin-bottom: 2px; }
+.desk-hint.l { left: calc(var(--room) / 2); }
+.desk-hint.r { left: calc(100% - var(--room) / 2); }
+html.host.hints .desk-hint { display: flex; }

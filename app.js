@@ -614,6 +614,9 @@ if (DESK) {
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 }
 
+const LEFT_KEYS = /^(Escape|Backquote|IntlBackslash|Digit[1-5]|Key[QWERTASDFGZXCVB]|Tab|CapsLock|F[1-6]|ArrowLeft)$/;
+const RIGHT_KEYS = /^(Digit[6-90]|Minus|Equal|Backspace|Key[YUIOPHJKLNM]|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Enter|IntlRo|IntlYen|F([7-9]|1[0-2])|Arrow(Right|Up|Down)|Delete|Insert|Home|End|PageUp|PageDown|Numpad.*)$/;
+function keySide(code) { return LEFT_KEYS.test(code) ? 1 : RIGHT_KEYS.test(code) ? 0 : null; }
 // Caps Lock on a Mac: the key going off only sends a keyup.
 let capsAt = -1e9;
 document.addEventListener('keyup', e => {
@@ -625,8 +628,10 @@ document.addEventListener('keydown', e => {
   // Left / right shift (and the arrows on a computer): the player on that side.
   // Computer also: Tab or Caps Lock = left, Enter = right.
   if (e.key === 'CapsLock') capsAt = performance.now();
-  const L = ['ArrowLeft', 'Tab', 'CapsLock'], R = ['ArrowRight', 'Enter'];
-  const side = e.code === 'ShiftLeft' || (DESK && L.includes(e.key)) ? 1 : e.code === 'ShiftRight' || (DESK && R.includes(e.key)) ? 0 : null;
+  // Computer: every key of the left half of the keyboard = left player, right half = right
+  // player (by the key's place, so AZERTY and QWERTY alike). Shortcuts (cmd, ctrl, alt) are left alone.
+  const side = e.code === 'ShiftLeft' ? 1 : e.code === 'ShiftRight' ? 0
+    : !DESK || e.metaKey || e.ctrlKey || e.altKey ? null : keySide(e.code);
   if (e.key === 'Tab') e.preventDefault();  // the focus stays put
   if (side !== null) { e.preventDefault(); deskPress(side === 0); return; }
   if (e.key === ' ') { e.preventDefault(); $('bar-btn').click(); }

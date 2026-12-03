@@ -177,6 +177,12 @@
   f.allow = 'screen-wake-lock; fullscreen; autoplay';
   f.src = location.pathname + (q ? q + '&' : '?') + 'desk' + location.hash;
   document.body.appendChild(f);
+  [['l', 'Clic gauche', 'Touches de gauche'], ['r', 'Clic droit', 'Touches de droite']].forEach(function (t) {
+    var d = document.createElement('div');
+    d.className = 'desk-hint ' + t[0];
+    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10h1M9 10h1M12 10h1M15 10h1M18 10h1M8 14h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>' + t[1] + '</span><span>' + t[2] + '</span>';
+    document.body.appendChild(d);
+  });
   function size() {
     var d = f.contentDocument, fight = d && d.getElementById('fight');
     var W = innerWidth - 40, H = innerHeight - 40, w, h;
@@ -186,6 +192,10 @@
       w = Math.min(W, 440); h = Math.min(H, 940);
     }
     f.style.width = Math.round(w) + 'px'; f.style.height = Math.round(h) + 'px';
+    // Beside the clock: which click and which keys play for each side (only if there is room).
+    var room = (innerWidth - w) / 2;
+    document.documentElement.classList.toggle('hints', !!(fight && !fight.hidden) && room >= 130);
+    document.documentElement.style.setProperty('--room', Math.round(room) + 'px');
   }
   size();
   addEventListener('resize', size);
