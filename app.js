@@ -564,24 +564,14 @@ function buildHalves() {
   });
 }
 
-// A press is a sharp tap: finger down and up in place. A slide (or a long hold) does nothing.
-const TAP_SLOP = 14, TAP_MS = 600;
-const taps = new Map();
+// A press counts the instant the finger lands (Val): a quick swipe or a slap
+// works as well as a tap. No click / touchend: those miss a sliding finger.
 halves.forEach(h => {
   h.addEventListener('pointerdown', e => {
     unlockAudio();  // iPhone: sound back after a call or a trip to the background
-    if (e.target.closest('button') || (DESK && e.pointerType === 'mouse')) return;
-    taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+    if (e.target.closest('button') || (DESK && e.pointerType === 'mouse') || e.button > 0 || !s) return;
+    act(press(s, +h.dataset.p, performance.now()));
   });
-  h.addEventListener('pointerup', e => {
-    const d = taps.get(e.pointerId);
-    taps.delete(e.pointerId);
-    if (!d || !s) return;
-    const now = performance.now();
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_SLOP || now - d.t > TAP_MS) return;
-    act(press(s, +h.dataset.p, now));
-  });
-  h.addEventListener('pointercancel', e => taps.delete(e.pointerId));
 });
 
 $('bar-btn').addEventListener('click', () => {
