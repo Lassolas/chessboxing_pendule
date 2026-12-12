@@ -533,7 +533,7 @@ function buildHalves() {
       <div class="h-rt"></div>
       <div class="h-up"><div class="h-phase"><small></small><b></b></div></div>
       <div class="h-clock"></div>
-      <div class="h-down"><div class="h-move"></div><span class="h-btns"><button type="button" class="h-set">${SET_ICON}Réglages</button><button type="button" class="h-set h-guide">${BOOK_ICON}Mode d'emploi</button></span><div class="h-counts"></div></div>
+      <div class="h-down"><div class="h-move"></div><button type="button" class="h-inst" hidden>${ICONS.install}Installer</button><span class="h-btns"><button type="button" class="h-set">${SET_ICON}Réglages</button><button type="button" class="h-set h-guide">${BOOK_ICON}Mode d'emploi</button></span><div class="h-counts"></div></div>
       <div class="h-avg"></div>
       <div class="h-notice" hidden></div>
       <div class="h-card"><em class="hc-num"></em><span class="hc-rule"></span><b class="hc-label"></b><i class="hc-ready">Prêt ?</i></div>
@@ -547,6 +547,7 @@ function buildHalves() {
     // Before the start: Réglages, turned towards the player who asked for them.
     const far = () => h.classList.contains('top') && (cfg.orient || 'normal') === 'normal' && matchMedia('(orientation: portrait)').matches;
     h.querySelector('.h-guide').addEventListener('click', e => { e.stopPropagation(); openGuide(); });
+    h.querySelector('.h-inst').addEventListener('click', e => { e.stopPropagation(); install(); });
     h.querySelector('.h-set').addEventListener('click', e => {
       e.stopPropagation();
       openSettings(far());
@@ -1041,6 +1042,8 @@ function render() {
     // Réglages under the time before the start, and in the pause too (Val), never while the clock runs.
     h.querySelector('.h-set').hidden = !(s.phase === 'ready' || (s.paused && !s.awaitReady && s.phase !== 'over'));
     h.querySelector('.h-guide').hidden = s.phase !== 'ready';  // Mode d'emploi beside Réglages, on the home screen
+    // Installer above Réglages on the home screen, only in the browser (Val: so people install it instead).
+    h.querySelector('.h-inst').hidden = s.phase !== 'ready' || DEMO || !inBrowser();
   });
   if (!$('pause-menu').hidden) renderPauseMenu();
   renderResult();
@@ -1264,6 +1267,7 @@ TOPW.addEventListener('appinstalled', () => {
   installed = true;
   installEvent = null;
   $('install-box').hidden = true;
+  document.querySelectorAll('.h-inst').forEach(b => { b.hidden = true; });
   $('install-help').hidden = true;
   if (s && s.phase === 'ready') renderBarToggles();
 });
